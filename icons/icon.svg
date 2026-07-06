@@ -1,7 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Download transcript">
-  <rect x="8" y="8" width="112" height="112" rx="24" fill="#2563eb"/>
-  <g transform="translate(16 16) scale(6)" fill="#ffffff">
-    <path d="M8.75 2.75a.75.75 0 0 0-1.5 0v5.69L5.03 6.22a.75.75 0 0 0-1.06 1.06l3.5 3.5a.75.75 0 0 0 1.06 0l3.5-3.5a.75.75 0 0 0-1.06-1.06L8.75 8.44V2.75Z"/>
-    <path d="M3.5 9.75a.75.75 0 0 0-1.5 0v1.5A2.75 2.75 0 0 0 4.75 14h6.5A2.75 2.75 0 0 0 14 11.25v-1.5a.75.75 0 0 0-1.5 0v1.5c0 .69-.56 1.25-1.25 1.25h-6.5c-.69 0-1.25-.56-1.25-1.25v-1.5Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Transcript exporter">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+  <g fill="#ffffff">
+    <path d="M42 28h26l20 20v52a8 8 0 0 1-8 8H42a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8Z"/>
+    <path d="M68 28v12a8 8 0 0 0 8 8h12L68 28Z" fill="rgba(255,255,255,0.85)"/>
+    <rect x="46" y="58" width="28" height="4" rx="2" fill="#dc2626" opacity="0.5"/>
+    <rect x="46" y="68" width="36" height="4" rx="2" fill="#dc2626" opacity="0.5"/>
+    <rect x="46" y="78" width="22" height="4" rx="2" fill="#dc2626" opacity="0.5"/>
+    <rect x="46" y="88" width="32" height="4" rx="2" fill="#dc2626" opacity="0.5"/>
   </g>
 </svg>
