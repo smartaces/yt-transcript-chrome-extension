@@ -589,10 +589,12 @@
   // ─── transcript extraction via UI automation ──────────────────────
 
   function scrapeSegments() {
-    var nodes = document.querySelectorAll('ytd-transcript-segment-renderer');
     var segments = [];
-    for (var i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
+
+    // Old DOM: ytd-transcript-segment-renderer
+    var oldNodes = document.querySelectorAll('ytd-transcript-segment-renderer');
+    for (var i = 0; i < oldNodes.length; i++) {
+      var node = oldNodes[i];
       var tsEl = node.querySelector('.segment-timestamp');
       var txtEl = node.querySelector('.segment-text');
       if (!tsEl || !txtEl) continue;
@@ -600,13 +602,30 @@
       var text = (txtEl.textContent || '').replace(/\n/g, ' ').trim();
       if (text) segments.push({ ts: ts, text: text });
     }
+    if (segments.length > 0) return segments;
+
+    // New DOM: transcript-segment-view-model
+    var newNodes = document.querySelectorAll('transcript-segment-view-model');
+    for (var j = 0; j < newNodes.length; j++) {
+      var seg = newNodes[j];
+      var tsEl2 = seg.querySelector('.ytwTranscriptSegmentViewModelTimestamp');
+      var txtEl2 = seg.querySelector('.ytAttributedStringHost');
+      if (!tsEl2 || !txtEl2) continue;
+      var ts2 = (tsEl2.textContent || '').trim();
+      var text2 = (txtEl2.textContent || '').replace(/\n/g, ' ').trim();
+      if (text2) segments.push({ ts: ts2, text: text2 });
+    }
     return segments;
   }
 
   function isTranscriptPanelOpen() {
+    // Old DOM
     var panel = document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"]');
-    if (!panel) return false;
-    return panel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED';
+    if (panel && panel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED') return true;
+    // New DOM
+    var modern = document.querySelector('[data-target-id="PAmodern_transcript_view"]');
+    if (modern) return true;
+    return false;
   }
 
   function findDescriptionTranscriptButton() {
