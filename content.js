@@ -224,6 +224,72 @@
     return 'yt-details__' + (videoId || 'unknown-video') + '__' + slug + '.md';
   }
 
+  var PUBLISH_FETCH_TIMEOUT_MS = 6000;
+
+  function extractDateField(html, field) {
+    var re = new RegExp('"' + field + '"\\s*:\\s*"(\\d{4}-\\d{2}-\\d{2})');
+    var match = re.exec(html);
+    return match ? match[1] : '';
+  }
+
+  // Fallback only. The <meta> microdata can go stale across SPA navigations,
+  // so it is used solely when the same-origin fetch fails.
+  function getPublishDatesFromDom() {
+    var meta = document.querySelector('meta[itemprop="datePublished"]') ||
+      document.querySelector('meta[itemprop="uploadDate"]');
+    var content = meta ? (meta.getAttribute('content') || '') : '';
+    var match = /(\d{4}-\d{2}-\d{2})/.exec(content);
+    if (!match) return null;
+    return { publishDate: match[1], uploadDate: '', source: 'dom-microdata' };
+  }
+
+  // Refetch the canonical watch page (same origin, no extra permissions) and
+  // read publishDate / uploadDate out of the embedded player JSON. Keyed to the
+  // video ID explicitly, so auto-export after a client-side navigation cannot
+  // pick up the previous video's date.
+  async function fetchPublishDates(videoId) {
+    if (!videoId || typeof fetch !== 'function') return null;
+
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller
+      ? setTimeout(function () { controller.abort(); }, PUBLISH_FETCH_TIMEOUT_MS)
+      : null;
+
+    try {
+      var response = await fetch(getCanonicalWatchUrl(videoId), {
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) return null;
+
+      var html = await response.text();
+      if (html.indexOf(videoId) === -1) return null;
+
+      var publishDate = extractDateField(html, 'publishDate');
+      var uploadDate = extractDateField(html, 'uploadDate');
+      if (!publishDate && !uploadDate) return null;
+
+      return {
+        publishDate: publishDate || uploadDate,
+        uploadDate: uploadDate,
+        source: 'watch-page-json'
+      };
+    } catch (err) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function getPublishInfo(videoId) {
+    var viaFetch = await fetchPublishDates(videoId);
+    if (viaFetch) return viaFetch;
+
+    var viaDom = getPublishDatesFromDom();
+    if (viaDom) return viaDom;
+
+    return { publishDate: '', uploadDate: '', source: '' };
+  }
+
   function getDescriptionRoot() {
     return document.querySelector('ytd-watch-metadata #description-inline-expander') ||
       document.querySelector('ytd-watch-metadata ytd-text-inline-expander') ||
@@ -269,7 +335,15 @@
   async function collectVideoDetails(transcriptText) {
     var videoId = getVideoId();
     var title = getVideoTitle();
-    var description = await getVideoDescription();
+
+    // Run in parallel — the date fetch overlaps the description work and so
+    // adds no wall-clock time to the export.
+    var gathered = await Promise.all([
+      getVideoDescription(),
+      getPublishInfo(videoId)
+    ]);
+    var description = gathered[0];
+    var publishInfo = gathered[1];
 
     return {
       videoId: videoId,
@@ -277,6 +351,9 @@
       channel: getChannelName(),
       url: window.location.href,
       canonicalUrl: getCanonicalWatchUrl(videoId),
+      publishDate: publishInfo.publishDate,
+      uploadDate: publishInfo.uploadDate,
+      dateSource: publishInfo.source,
       capturedAt: new Date().toISOString(),
       description: description,
       transcript: getTranscriptText(transcriptText)
@@ -291,7 +368,17 @@
       'Canonical URL: ' + details.canonicalUrl,
       'Video ID: ' + (details.videoId || ''),
       'Channel: ' + (details.channel || ''),
-      'Captured: ' + details.capturedAt,
+      'Published: ' + (details.publishDate || 'unknown')
+    ];
+
+    // Premieres and livestreams can be uploaded well before they go public.
+    if (details.uploadDate && details.uploadDate !== details.publishDate) {
+      lines.push('Upload Date: ' + details.uploadDate);
+    }
+
+    lines.push('Captured: ' + details.capturedAt);
+
+    lines = lines.concat([
       '',
       '## Description',
       '',
@@ -301,7 +388,7 @@
       '',
       details.transcript || '_No transcript captured._',
       ''
-    ];
+    ]);
 
     return lines.join('\n');
   }

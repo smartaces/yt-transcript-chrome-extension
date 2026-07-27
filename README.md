@@ -21,6 +21,8 @@ The file includes:
 - Canonical YouTube watch URL
 - Video ID
 - Channel name, when detectable
+- Publish date (`YYYY-MM-DD`), when detectable
+- Upload date, only when it differs from the publish date
 - Capture timestamp
 - Expanded video description
 - Transcript text with timestamps
@@ -33,6 +35,19 @@ On a YouTube watch page, the extension follows the visible page workflow:
 2. Opens the transcript panel from the expanded description.
 3. Reads the transcript rows rendered by YouTube.
 4. Downloads one combined Markdown file.
+
+## Publish Dates
+
+The publish date is not reliably readable from the rendered page — the visible
+text is localised and often relative ("3 weeks ago"). Instead the extension
+refetches the canonical watch URL (same origin, so no extra permissions are
+needed) and reads `publishDate` and `uploadDate` from the JSON embedded in that
+response. The request is keyed to the video ID and runs in parallel with the
+description capture, so it adds no wall-clock time to an export.
+
+If that fetch fails or times out, the extension falls back to the page's
+`<meta itemprop="datePublished">` microdata. If both fail the header records
+`Published: unknown` rather than guessing, so an export never invents a date.
 
 The extension does not use an API key, backend service, or remote server.
 
